@@ -1,0 +1,5 @@
+target
+tarpaulin-report.html
+.local
+build_rs_cov.profraw
+CLAUDE.md
