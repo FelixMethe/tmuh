@@ -1,4 +1,4 @@
-use crate::domain::{generate_session_name, Config, EntryKind, PreviewInfo};
+use crate::domain::{generate_session_name, Config, ListEntryKind, PreviewInfo};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::tmux::TmuxSession;
 use std::path::Path;
@@ -31,8 +31,8 @@ pub fn preview(path: &str) -> PreviewInfo {
     let active = resolve_session(&sessions, &canonical);
 
     let (kind, session_name) = match active {
-        Some(s) => (EntryKind::Session, s.name.clone()),
-        None => (EntryKind::Dir, generate_session_name(&canonical)),
+        Some(s) => (ListEntryKind::Session, s.name.clone()),
+        None => (ListEntryKind::Dir, generate_session_name(&canonical)),
     };
 
     PreviewInfo {
@@ -88,7 +88,10 @@ mod tests {
         let p = dir.path().to_str().unwrap();
         std::fs::write(format!("{p}/.tmuxinator.yml"), "").unwrap();
         std::fs::write(format!("{p}/.tmuxinator.conf"), "").unwrap();
-        let options = vec![".tmuxinator.yml".to_string(), ".tmuxinator.conf".to_string()];
+        let options = vec![
+            ".tmuxinator.yml".to_string(),
+            ".tmuxinator.conf".to_string(),
+        ];
         assert_eq!(
             find_tmuxinator_config(p, &options),
             Some(format!("{p}/.tmuxinator.yml"))
@@ -100,7 +103,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = dir.path().to_str().unwrap();
         std::fs::write(format!("{p}/.tmuxinator.conf"), "").unwrap();
-        let options = vec![".tmuxinator.yml".to_string(), ".tmuxinator.conf".to_string()];
+        let options = vec![
+            ".tmuxinator.yml".to_string(),
+            ".tmuxinator.conf".to_string(),
+        ];
         assert_eq!(
             find_tmuxinator_config(p, &options),
             Some(format!("{p}/.tmuxinator.conf"))

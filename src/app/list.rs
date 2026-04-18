@@ -1,8 +1,8 @@
-use crate::domain::{Config, Entry, EntryKind};
+use crate::domain::{Config, ListEntry, ListEntryKind};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::tmux::TmuxSession;
 
-pub fn list(tmux_only: bool, zoxide_only: bool) -> Vec<Entry> {
+pub fn list(tmux_only: bool, zoxide_only: bool) -> Vec<ListEntry> {
     let config = match load_or_create() {
         Ok(c) => c,
         Err(e) => {
@@ -38,13 +38,13 @@ pub fn list(tmux_only: bool, zoxide_only: bool) -> Vec<Entry> {
     merge_entries(zoxide_paths, &sessions, &config.path_shortening_rules)
 }
 
-fn sessions_to_entries(sessions: Vec<TmuxSession>, rules: &[(String, String)]) -> Vec<Entry> {
+fn sessions_to_entries(sessions: Vec<TmuxSession>, rules: &[(String, String)]) -> Vec<ListEntry> {
     sessions
         .into_iter()
         .map(|s| {
             let short_path = apply_shortening(&s.path, rules);
-            Entry {
-                kind: EntryKind::Session,
+            ListEntry {
+                kind: ListEntryKind::Session,
                 path: s.path,
                 session_name: Some(s.name),
                 short_path,
@@ -57,17 +57,17 @@ fn merge_entries(
     zoxide_paths: Vec<String>,
     sessions: &[TmuxSession],
     rules: &[(String, String)],
-) -> Vec<Entry> {
+) -> Vec<ListEntry> {
     let session_paths: std::collections::HashSet<&str> =
         sessions.iter().map(|s| s.path.as_str()).collect();
 
-    let dir_entries: Vec<Entry> = zoxide_paths
+    let dir_entries: Vec<ListEntry> = zoxide_paths
         .into_iter()
         .filter(|p| !session_paths.contains(p.as_str()))
         .map(|path| {
             let short_path = apply_shortening(&path, rules);
-            Entry {
-                kind: EntryKind::Dir,
+            ListEntry {
+                kind: ListEntryKind::Dir,
                 path,
                 session_name: None,
                 short_path,
@@ -79,8 +79,8 @@ fn merge_entries(
         .iter()
         .map(|s| {
             let short_path = apply_shortening(&s.path, rules);
-            Entry {
-                kind: EntryKind::Session,
+            ListEntry {
+                kind: ListEntryKind::Session,
                 path: s.path.clone(),
                 session_name: Some(s.name.clone()),
                 short_path,
@@ -191,7 +191,7 @@ mod tests {
     fn sessions_to_entries_sets_kind_and_name() {
         let entries = sessions_to_entries(vec![session("proj", "/home/user/proj")], &[]);
         assert_eq!(entries.len(), 1);
-        assert!(matches!(entries[0].kind, EntryKind::Session));
+        assert!(matches!(entries[0].kind, ListEntryKind::Session));
         assert_eq!(entries[0].session_name.as_deref(), Some("proj"));
         assert_eq!(entries[0].path, "/home/user/proj");
     }
@@ -214,7 +214,7 @@ mod tests {
     fn merge_no_sessions_all_dir() {
         let paths = vec!["/a".to_string(), "/b".to_string()];
         let entries = merge_entries(paths, &[], &[]);
-        assert!(entries.iter().all(|e| matches!(e.kind, EntryKind::Dir)));
+        assert!(entries.iter().all(|e| matches!(e.kind, ListEntryKind::Dir)));
         assert!(entries.iter().all(|e| e.session_name.is_none()));
     }
 
@@ -224,7 +224,7 @@ mod tests {
         let sessions = vec![session("proj", "/home/user/proj")];
         let entries = merge_entries(paths, &sessions, &[]);
         assert_eq!(entries.len(), 1);
-        assert!(matches!(entries[0].kind, EntryKind::Session));
+        assert!(matches!(entries[0].kind, ListEntryKind::Session));
         assert_eq!(entries[0].session_name.as_deref(), Some("proj"));
     }
 
@@ -242,7 +242,7 @@ mod tests {
             .filter(|e| e.path == "/home/user/proj")
             .collect();
         assert_eq!(proj_entries.len(), 1);
-        assert!(matches!(proj_entries[0].kind, EntryKind::Session));
+        assert!(matches!(proj_entries[0].kind, ListEntryKind::Session));
     }
 
     #[test]
@@ -251,7 +251,7 @@ mod tests {
         let sessions = vec![session("other", "/home/user/other")];
         let entries = merge_entries(paths, &sessions, &[]);
         assert_eq!(entries.len(), 2);
-        assert!(matches!(entries[1].kind, EntryKind::Dir));
+        assert!(matches!(entries[1].kind, ListEntryKind::Dir));
         assert!(entries[1].session_name.is_none());
     }
 
@@ -272,7 +272,7 @@ mod tests {
         ];
         let sessions = vec![session("active", "/home/user/active")];
         let entries = merge_entries(paths, &sessions, &[]);
-        assert!(matches!(entries[0].kind, EntryKind::Session));
-        assert!(matches!(entries[1].kind, EntryKind::Dir));
+        assert!(matches!(entries[0].kind, ListEntryKind::Session));
+        assert!(matches!(entries[1].kind, ListEntryKind::Dir));
     }
 }

@@ -51,13 +51,13 @@ pub fn run() {
 
             for entry in &entries {
                 let kind = match entry.kind {
-                    crate::domain::EntryKind::Dir => "dir",
-                    crate::domain::EntryKind::Session => "session",
+                    crate::domain::ListEntryKind::Dir => "dir",
+                    crate::domain::ListEntryKind::Session => "session",
                 };
 
                 let kind_icon = match entry.kind {
-                    crate::domain::EntryKind::Dir => "\u{f114}",
-                    crate::domain::EntryKind::Session => "\u{ebc8}",
+                    crate::domain::ListEntryKind::Dir => "\u{f114}",
+                    crate::domain::ListEntryKind::Session => "\u{ebc8}",
                 };
                 println!(
                     "{}\t{}\t{}",
@@ -77,8 +77,8 @@ pub fn run() {
         Some(Commands::Preview { path }) => {
             let info = crate::app::preview::preview(&path);
             let kind = match info.kind {
-                crate::domain::EntryKind::Dir => "dir",
-                crate::domain::EntryKind::Session => "session",
+                crate::domain::ListEntryKind::Dir => "dir",
+                crate::domain::ListEntryKind::Session => "session",
             };
             println!("{:<12}{}", "Kind:", kind);
             println!("{:<12}{}", "Path:", info.path);

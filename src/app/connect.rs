@@ -1,4 +1,4 @@
-use crate::domain::{EntryKind, PreviewInfo};
+use crate::domain::{ListEntryKind, PreviewInfo};
 use crate::infrastructure::tmux::{TmuxAttachSessionError, TmuxCreateSessionError};
 use crate::infrastructure::tmuxinator::TmuxinatorStartError;
 use std::fmt;
@@ -47,10 +47,10 @@ enum ConnectAction {
 
 fn decide(info: &PreviewInfo) -> ConnectAction {
     match info.kind {
-        EntryKind::Session => ConnectAction::Attach {
+        ListEntryKind::Session => ConnectAction::Attach {
             session_name: info.session_name.clone(),
         },
-        EntryKind::Dir => match &info.tmuxinator_config {
+        ListEntryKind::Dir => match &info.tmuxinator_config {
             Some(cfg) => {
                 let name = crate::infrastructure::tmuxinator::parse_name(cfg)
                     .ok()
@@ -98,7 +98,7 @@ mod tests {
 
     fn dir_info(path: &str, session_name: &str, tmuxinator_config: Option<String>) -> PreviewInfo {
         PreviewInfo {
-            kind: EntryKind::Dir,
+            kind: ListEntryKind::Dir,
             path: path.to_string(),
             session_name: session_name.to_string(),
             git_root: None,
@@ -108,7 +108,7 @@ mod tests {
 
     fn session_info(session_name: &str) -> PreviewInfo {
         PreviewInfo {
-            kind: EntryKind::Session,
+            kind: ListEntryKind::Session,
             path: "/some/path".to_string(),
             session_name: session_name.to_string(),
             git_root: None,
