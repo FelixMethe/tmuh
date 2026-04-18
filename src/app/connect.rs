@@ -1,6 +1,6 @@
 use crate::domain::{EntryKind, PreviewInfo};
 use crate::infrastructure::tmux::{TmuxAttachSessionError, TmuxCreateSessionError};
-use crate::infrastructure::tmuxinator::{TmuxinatorParseError, TmuxinatorStartError};
+use crate::infrastructure::tmuxinator::TmuxinatorStartError;
 use std::fmt;
 
 #[derive(Debug)]
@@ -8,7 +8,6 @@ pub enum ConnectError {
     Attach(TmuxAttachSessionError),
     Create(TmuxCreateSessionError),
     TmuxinatorStart(TmuxinatorStartError),
-    TmuxinatorParse(TmuxinatorParseError),
 }
 
 impl fmt::Display for ConnectError {
@@ -17,7 +16,6 @@ impl fmt::Display for ConnectError {
             ConnectError::Attach(e) => write!(f, "failed to attach session: {e}"),
             ConnectError::Create(e) => write!(f, "failed to create session: {e}"),
             ConnectError::TmuxinatorStart(e) => write!(f, "failed to start tmuxinator: {e}"),
-            ConnectError::TmuxinatorParse(e) => write!(f, "failed to parse tmuxinator config: {e}"),
         }
     }
 }
@@ -28,7 +26,6 @@ impl std::error::Error for ConnectError {
             ConnectError::Attach(e) => Some(e),
             ConnectError::Create(e) => Some(e),
             ConnectError::TmuxinatorStart(e) => Some(e),
-            ConnectError::TmuxinatorParse(e) => Some(e),
         }
     }
 }
