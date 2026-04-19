@@ -1,9 +1,9 @@
-use crate::domain::{generate_session_name, Config, PreviewInfo, PreviewInfoKind};
+use crate::domain::{generate_session_name, Config, ListEntry, PreviewInfo, PreviewInfoKind};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::session_config::find;
 use crate::infrastructure::tmux::TmuxSession;
 
-pub fn preview(path: &str) -> PreviewInfo {
+pub fn preview(entry: &ListEntry) -> PreviewInfo {
     let config = match load_or_create() {
         Ok(c) => c,
         Err(e) => {
@@ -12,13 +12,14 @@ pub fn preview(path: &str) -> PreviewInfo {
         }
     };
 
+    let path = entry.path();
+
     let (canonical, git_root) = match crate::infrastructure::git::get_root(path) {
         Ok(root) => (root.clone(), Some(root)),
         Err(_) => (path.to_string(), None),
     };
 
-    let tmuxinator_config =
-        find(&canonical, &config.project_tmuxinator_file_options);
+    let tmuxinator_config = find(&canonical, &config.project_tmuxinator_file_options);
 
     let sessions = match crate::infrastructure::tmux::list_sessions() {
         Ok(s) => s,
@@ -28,17 +29,30 @@ pub fn preview(path: &str) -> PreviewInfo {
         }
     };
 
-    let active = resolve_session(&sessions, &canonical);
+    if let ListEntry::Session(s) = entry {
+        return PreviewInfo {
+            kind: PreviewInfoKind::Session,
+            path: canonical,
+            session_name: s.name.clone(),
+            git_root,
+            tmuxinator_config,
+        };
+    }
 
-    let (kind, session_name) = match active {
-        Some(s) => (PreviewInfoKind::Session, s.name.clone()),
-        None => (PreviewInfoKind::Dir, generate_session_name(&canonical)),
-    };
+    if let Some(session) = resolve_session(&sessions, &canonical) {
+        return PreviewInfo {
+            kind: PreviewInfoKind::Session,
+            path: canonical,
+            session_name: session.name.clone(),
+            git_root,
+            tmuxinator_config,
+        };
+    }
 
     PreviewInfo {
-        kind,
+        kind: PreviewInfoKind::Dir,
         path: canonical,
-        session_name,
+        session_name: generate_session_name(path),
         git_root,
         tmuxinator_config,
     }

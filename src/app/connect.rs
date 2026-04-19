@@ -1,4 +1,5 @@
-use crate::domain::{PreviewInfo, PreviewInfoKind};
+use crate::app::preview::preview;
+use crate::domain::ListEntry;
 use crate::infrastructure::tmux::{TmuxAttachSessionError, TmuxCreateSessionError};
 use crate::infrastructure::tmuxinator::TmuxinatorStartError;
 use std::fmt;
@@ -45,34 +46,112 @@ enum ConnectAction {
     },
 }
 
-fn decide(info: &PreviewInfo) -> ConnectAction {
-    match info.kind {
-        PreviewInfoKind::Session => ConnectAction::Attach {
-            session_name: info.session_name.clone(),
+fn decide(entry: &ListEntry) -> ConnectAction {
+    match entry {
+        ListEntry::Session(session_entry) => ConnectAction::Attach {
+            session_name: session_entry.name.clone(),
         },
-        PreviewInfoKind::Dir => match &info.tmuxinator_config {
-            Some(cfg) => {
-                let name = crate::infrastructure::tmuxinator::parse_name(cfg)
-                    .ok()
-                    .flatten()
-                    .unwrap_or_else(|| info.session_name.clone());
-                ConnectAction::StartTmuxinatorThenAttach {
-                    config_path: cfg.clone(),
-                    session_name: name,
+        ListEntry::Directory(_) => {
+            let info = preview(entry);
+
+            match &info.tmuxinator_config {
+                Some(cfg) => {
+                    let name = crate::infrastructure::tmuxinator::parse_name(cfg)
+                        .ok()
+                        .flatten()
+                        .unwrap_or_else(|| info.session_name.clone());
+                    ConnectAction::StartTmuxinatorThenAttach {
+                        config_path: cfg.clone(),
+                        session_name: name,
+                    }
                 }
+                None => ConnectAction::CreateThenAttach {
+                    session_name: info.session_name.clone(),
+                    path: info.path.clone(),
+                },
             }
-            None => ConnectAction::CreateThenAttach {
-                session_name: info.session_name.clone(),
-                path: info.path.clone(),
-            },
-        },
+        }
     }
 }
 
-pub fn connect(path: &str) -> Result<(), ConnectError> {
-    let info = crate::app::preview::preview(path);
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::{ActiveSession, Directory};
 
-    match decide(&info) {
+    fn session_entry(name: &str, root: &str) -> ListEntry {
+        ListEntry::Session(ActiveSession {
+            name: name.to_string(),
+            root: root.to_string(),
+        })
+    }
+
+    fn dir_entry(path: &str) -> ListEntry {
+        ListEntry::Directory(Directory {
+            path: path.to_string(),
+            short_path: path.to_string(),
+        })
+    }
+
+    #[test]
+    fn session_entry_attaches_by_name() {
+        let entry = session_entry("my-session", "/some/path");
+        assert_eq!(
+            decide(&entry),
+            ConnectAction::Attach {
+                session_name: "my-session".to_string()
+            }
+        );
+    }
+
+    #[test]
+    fn directory_without_tmuxinator_creates_then_attaches() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_str().unwrap();
+        let entry = dir_entry(path);
+        let expected_name = crate::domain::generate_session_name(path);
+        assert!(matches!(
+            decide(&entry),
+            ConnectAction::CreateThenAttach { ref session_name, .. } if session_name == &expected_name
+        ));
+    }
+
+    #[test]
+    fn directory_with_named_tmuxinator_config_uses_yaml_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().to_str().unwrap();
+        std::fs::write(
+            format!("{p}/.tmuxinator.yml"),
+            "name: my-proj\nwindows:\n  - editor: vim\n",
+        )
+        .unwrap();
+        let entry = dir_entry(p);
+        assert!(matches!(
+            decide(&entry),
+            ConnectAction::StartTmuxinatorThenAttach { ref session_name, .. } if session_name == "my-proj"
+        ));
+    }
+
+    #[test]
+    fn directory_with_unnamed_tmuxinator_config_falls_back_to_generated_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().to_str().unwrap();
+        std::fs::write(
+            format!("{p}/.tmuxinator.yml"),
+            "root: /some/path\nwindows:\n  - editor: vim\n",
+        )
+        .unwrap();
+        let entry = dir_entry(p);
+        let expected_name = crate::domain::generate_session_name(p);
+        assert!(matches!(
+            decide(&entry),
+            ConnectAction::StartTmuxinatorThenAttach { ref session_name, .. } if session_name == &expected_name
+        ));
+    }
+}
+
+pub fn connect(entry: &ListEntry) -> Result<(), ConnectError> {
+    match decide(&entry) {
         ConnectAction::Attach { session_name } => {
             crate::infrastructure::tmux::attach_session(&session_name).map_err(ConnectError::Attach)
         }
@@ -89,83 +168,5 @@ pub fn connect(path: &str) -> Result<(), ConnectError> {
                 .map_err(ConnectError::Create)?;
             crate::infrastructure::tmux::attach_session(&session_name).map_err(ConnectError::Attach)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn dir_info(path: &str, session_name: &str, tmuxinator_config: Option<String>) -> PreviewInfo {
-        PreviewInfo {
-            kind: PreviewInfoKind::Dir,
-            path: path.to_string(),
-            session_name: session_name.to_string(),
-            git_root: None,
-            tmuxinator_config,
-        }
-    }
-
-    fn session_info(session_name: &str) -> PreviewInfo {
-        PreviewInfo {
-            kind: PreviewInfoKind::Session,
-            path: "/some/path".to_string(),
-            session_name: session_name.to_string(),
-            git_root: None,
-            tmuxinator_config: None,
-        }
-    }
-
-    #[test]
-    fn active_session_attaches_directly() {
-        let info = session_info("myproj");
-        assert_eq!(
-            decide(&info),
-            ConnectAction::Attach {
-                session_name: "myproj".to_string()
-            }
-        );
-    }
-
-    #[test]
-    fn dir_without_tmuxinator_creates_and_attaches() {
-        let info = dir_info("/home/user/myproj", "myproj", None);
-        assert_eq!(
-            decide(&info),
-            ConnectAction::CreateThenAttach {
-                session_name: "myproj".to_string(),
-                path: "/home/user/myproj".to_string(),
-            }
-        );
-    }
-
-    #[test]
-    fn dir_with_named_tmuxinator_uses_yaml_name() {
-        let dir = tempfile::tempdir().unwrap();
-        let cfg = format!("{}/tmuxinator.yml", dir.path().to_str().unwrap());
-        std::fs::write(&cfg, "name: bar\nwindows:\n  - editor: vim\n").unwrap();
-        let info = dir_info("/home/user/bar", "bar", Some(cfg.clone()));
-        assert_eq!(
-            decide(&info),
-            ConnectAction::StartTmuxinatorThenAttach {
-                config_path: cfg,
-                session_name: "bar".to_string(),
-            }
-        );
-    }
-
-    #[test]
-    fn dir_with_unnamed_tmuxinator_falls_back_to_generated_name() {
-        let dir = tempfile::tempdir().unwrap();
-        let cfg = format!("{}/tmuxinator.yml", dir.path().to_str().unwrap());
-        std::fs::write(&cfg, "windows:\n  - editor: vim\n").unwrap();
-        let info = dir_info("/home/user/proj", "proj", Some(cfg.clone()));
-        assert_eq!(
-            decide(&info),
-            ConnectAction::StartTmuxinatorThenAttach {
-                config_path: cfg,
-                session_name: "proj".to_string(),
-            }
-        );
     }
 }

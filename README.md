@@ -42,13 +42,14 @@ bind-key "k" run-shell '\
                 --header "  enter connect | ctrl-r reload " \
                 --bind "tab:down,btab:up" \
                 --bind "ctrl-r:reload(tmuh list)" \
-                --with-nth=3 \
+                --bind "ctrl-p:toggle-preview" \
+                --with-nth=4 \
                 --delimiter="\t" \
                 --preview-window "right:55%,hidden" \
-                --preview '\''echo {} | cut -f2 | xargs -r tmuh preview'\'' \
-            | awk -F"\t" "{print \$2}"\
+                --preview "tmuh preview {}" \
     )"\
 '
+
 ```
 
 This will allow you to press `prefix + k` to open a fzf menu with all your tmux sessions. You can then select a session to switch to it.

@@ -1,6 +1,8 @@
 use clap::{CommandFactory, Parser, Subcommand};
 use log;
 
+use crate::domain::ListEntry;
+
 #[derive(Parser)]
 #[command(version, about = "tmuh is a session manager for tmux")]
 struct Cli {
@@ -15,10 +17,22 @@ enum Commands {
         #[command(flatten)]
         options: ListOptions,
     },
-    /// Show preview info for a path
-    Preview { path: String },
-    /// Connect to (or create) a tmux session for a path
-    Connect { path: String },
+
+    // Show detailed info about a tmux session or zoxide entry by a given list entry
+    //
+    // the list entry is one row from the list output, which is tab-separated and has the format:
+    // kind \t path/session_name \t display_name
+    Preview {
+        list_entry_string: String,
+    },
+    /// Connect to (or create) a tmux session for a given entry
+    ///
+    /// the list entry is one row from the list output, which is tab-separated and has the format:
+    /// kind \t path/session_name \t display_name
+    Connect {
+        list_entry_string: String,
+    },
+
     /// Create a new tmux session for a path
     #[command(name = "create-session")]
     CreateSession {
@@ -57,21 +71,16 @@ pub fn run() {
             );
 
             for entry in &entries {
-                use crate::domain::ListEntry;
-                let (kind_str, kind_icon, path, display) = match entry {
-                    ListEntry::Session(s) => ("session", "\u{ebc8}", s.root.as_str(), s.name.as_str()),
-                    ListEntry::Directory(d) => ("dir", "\u{f114}", d.path.as_str(), d.short_path.as_str()),
-                };
-                println!(
-                    "{}\t{}\t{}",
-                    kind_str,
-                    path,
-                    format!("\x1b[38;5;33m{}\x1b[0m {}", kind_icon, display),
-                );
+                println!("{}", entry.to_display_string());
             }
         }
-        Some(Commands::Preview { path }) => {
-            let info = crate::app::preview::preview(&path);
+        Some(Commands::Preview { list_entry_string }) => {
+            let entry = ListEntry::from_display_string(&list_entry_string).unwrap_or_else(|| {
+                log::error!("Failed to parse list entry: {}", list_entry_string);
+                std::process::exit(1);
+            });
+
+            let info = crate::app::preview::preview(&entry);
             let kind = match info.kind {
                 crate::domain::PreviewInfoKind::Dir => "dir",
                 crate::domain::PreviewInfoKind::Session => "session",
@@ -86,8 +95,13 @@ pub fn run() {
                 println!("{:<12}{}", "Tmuxinator:", cfg);
             }
         }
-        Some(Commands::Connect { path }) => {
-            if let Err(e) = crate::app::connect::connect(&path) {
+        Some(Commands::Connect { list_entry_string }) => {
+            let entry = ListEntry::from_display_string(&list_entry_string).unwrap_or_else(|| {
+                log::error!("Failed to parse list entry: {}", list_entry_string);
+                std::process::exit(1);
+            });
+
+            if let Err(e) = crate::app::connect::connect(&entry) {
                 log::error!("{e}");
                 std::process::exit(1);
             }

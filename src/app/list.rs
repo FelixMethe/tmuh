@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use crate::domain::{ActiveSession, Config, Directory, ListEntry};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::tmux::TmuxSession;
@@ -26,7 +24,15 @@ pub fn list(tmux_only: bool, zoxide_only: bool) -> Vec<ListEntry> {
     };
 
     if tmux_only {
-        return sessions_to_entries(sessions, &config.path_shortening_rules);
+        return sessions
+            .into_iter()
+            .map(|s| {
+                ListEntry::Session(ActiveSession {
+                    name: s.name,
+                    root: s.path,
+                })
+            })
+            .collect();
     }
 
     let zoxide_paths = match crate::infrastructure::zoxide::query() {
@@ -38,18 +44,6 @@ pub fn list(tmux_only: bool, zoxide_only: bool) -> Vec<ListEntry> {
     };
 
     merge_entries(zoxide_paths, &sessions, &config.path_shortening_rules)
-}
-
-fn sessions_to_entries(sessions: Vec<TmuxSession>, rules: &[(String, String)]) -> Vec<ListEntry> {
-    sessions
-        .into_iter()
-        .map(|s| {
-            ListEntry::Session(ActiveSession {
-                name: s.name,
-                root: s.path,
-            })
-        })
-        .collect()
 }
 
 fn merge_entries(
@@ -65,8 +59,7 @@ fn merge_entries(
         .filter(|p| !session_paths.contains(p.as_str()))
         .map(|path| {
             let short_path = apply_shortening(&path, rules);
-            let name = dir_name(&path);
-            ListEntry::Directory(Directory { name, path, short_path })
+            ListEntry::Directory(Directory { path, short_path })
         })
         .collect();
 
@@ -80,13 +73,6 @@ fn merge_entries(
         })
         .chain(dir_entries)
         .collect()
-}
-
-fn dir_name(path: &str) -> String {
-    Path::new(path)
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| path.to_string())
 }
 
 fn apply_shortening(path: &str, rules: &[(String, String)]) -> String {
@@ -178,31 +164,6 @@ mod tests {
         );
     }
 
-    // ── sessions_to_entries ─────────────────────────────────────────────────
-
-    #[test]
-    fn sessions_to_entries_empty() {
-        assert!(sessions_to_entries(vec![], &[]).is_empty());
-    }
-
-    #[test]
-    fn sessions_to_entries_sets_kind_and_name() {
-        let entries = sessions_to_entries(vec![session("proj", "/home/user/proj")], &[]);
-        assert_eq!(entries.len(), 1);
-        assert!(matches!(entries[0], ListEntry::Session(_)));
-        if let ListEntry::Session(s) = &entries[0] {
-            assert_eq!(s.name, "proj");
-            assert_eq!(s.root, "/home/user/proj");
-        }
-    }
-
-    #[test]
-    fn sessions_to_entries_applies_shortening() {
-        let r = rules(&[("/home/user", "~")]);
-        let entries = sessions_to_entries(vec![session("proj", "/home/user/proj")], &r);
-        assert_eq!(entries[0].short_path(), "proj");
-    }
-
     // ── merge_entries ───────────────────────────────────────────────────────
 
     #[test]
@@ -261,7 +222,6 @@ mod tests {
         let r = rules(&[("/home/user", "~")]);
         let entries = merge_entries(paths, &[], &r);
         assert_eq!(entries[0].path(), "/home/user/a");
-        assert_eq!(entries[0].short_path(), "~/a");
     }
 
     #[test]

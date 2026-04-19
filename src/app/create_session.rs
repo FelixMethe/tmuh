@@ -41,7 +41,7 @@ pub fn create_session_cmd(
         config.project_tmuxinator_file_options
     );
 
-    let (canonical) = match crate::infrastructure::git::get_root(path) {
+    let canonical = match crate::infrastructure::git::get_root(path) {
         Ok(root) => root.clone(),
         Err(_) => path.to_string(),
     };
