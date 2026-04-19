@@ -13,6 +13,8 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             project_tmuxinator_file_options: vec![
+                ".tmuh.yml".into(),
+                ".local/tmuh.yml".into(),
                 ".tmuxinator.yml".into(),
                 ".local/tmuxinator.yml".into(),
                 ".tmuxinator.conf".into(),

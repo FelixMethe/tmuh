@@ -1,8 +1,10 @@
+use serde::Deserialize;
+
 use super::WindowConfig;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct SessionConfig {
-    pub name: String,
-    pub root: String,
+    pub name: Option<String>,
+    pub root: Option<String>,
     pub windows: Vec<WindowConfig>,
 }
