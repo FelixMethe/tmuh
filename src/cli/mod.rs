@@ -32,14 +32,6 @@ enum Commands {
     Connect {
         list_entry_string: String,
     },
-
-    /// Create a new tmux session for a path
-    #[command(name = "create-session")]
-    CreateSession {
-        path: String,
-        #[arg(short, long)]
-        name: Option<String>,
-    },
 }
 
 #[derive(Parser)]
@@ -102,12 +94,6 @@ pub fn run() {
             });
 
             if let Err(e) = crate::app::connect::connect(&entry) {
-                log::error!("{e}");
-                std::process::exit(1);
-            }
-        }
-        Some(Commands::CreateSession { path, name }) => {
-            if let Err(e) = crate::app::create_session::create_session_cmd(&path, name.as_deref()) {
                 log::error!("{e}");
                 std::process::exit(1);
             }
