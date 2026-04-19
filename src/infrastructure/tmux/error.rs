@@ -88,3 +88,155 @@ impl std::error::Error for TmuxAttachSessionError {
         }
     }
 }
+
+#[derive(Debug)]
+pub enum TmuxNewWindowError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxNewWindowError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxNewWindowError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxNewWindowError::CommandFailed(msg) => write!(f, "tmux new-window failed: {msg}"),
+        }
+    }
+}
+
+impl std::error::Error for TmuxNewWindowError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxNewWindowError::CommandNotFound(e) => Some(e),
+            TmuxNewWindowError::CommandFailed(_) => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum TmuxRenameWindowError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxRenameWindowError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxRenameWindowError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxRenameWindowError::CommandFailed(msg) => {
+                write!(f, "tmux rename-window failed: {msg}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for TmuxRenameWindowError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxRenameWindowError::CommandNotFound(e) => Some(e),
+            TmuxRenameWindowError::CommandFailed(_) => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum TmuxSplitWindowError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxSplitWindowError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxSplitWindowError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxSplitWindowError::CommandFailed(msg) => {
+                write!(f, "tmux split-window failed: {msg}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for TmuxSplitWindowError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxSplitWindowError::CommandNotFound(e) => Some(e),
+            TmuxSplitWindowError::CommandFailed(_) => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum TmuxSelectLayoutError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxSelectLayoutError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxSelectLayoutError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxSelectLayoutError::CommandFailed(msg) => {
+                write!(f, "tmux select-layout failed: {msg}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for TmuxSelectLayoutError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxSelectLayoutError::CommandNotFound(e) => Some(e),
+            TmuxSelectLayoutError::CommandFailed(_) => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum TmuxGetPaneIdError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxGetPaneIdError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxGetPaneIdError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxGetPaneIdError::CommandFailed(msg) => {
+                write!(f, "tmux display-message failed: {msg}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for TmuxGetPaneIdError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxGetPaneIdError::CommandNotFound(e) => Some(e),
+            TmuxGetPaneIdError::CommandFailed(_) => None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum TmuxSendKeysError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxSendKeysError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxSendKeysError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxSendKeysError::CommandFailed(msg) => write!(f, "tmux send-keys failed: {msg}"),
+        }
+    }
+}
+
+impl std::error::Error for TmuxSendKeysError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxSendKeysError::CommandNotFound(e) => Some(e),
+            TmuxSendKeysError::CommandFailed(_) => None,
+        }
+    }
+}
