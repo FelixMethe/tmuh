@@ -19,6 +19,13 @@ enum Commands {
     Preview { path: String },
     /// Connect to (or create) a tmux session for a path
     Connect { path: String },
+    /// Create a new tmux session for a path
+    #[command(name = "create-session")]
+    CreateSession {
+        path: String,
+        #[arg(short, long)]
+        name: Option<String>,
+    },
 }
 
 #[derive(Parser)]
@@ -81,6 +88,12 @@ pub fn run() {
         }
         Some(Commands::Connect { path }) => {
             if let Err(e) = crate::app::connect::connect(&path) {
+                log::error!("{e}");
+                std::process::exit(1);
+            }
+        }
+        Some(Commands::CreateSession { path, name }) => {
+            if let Err(e) = crate::app::create_session::create_session_cmd(&path, name.as_deref()) {
                 log::error!("{e}");
                 std::process::exit(1);
             }

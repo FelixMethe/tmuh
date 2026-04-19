@@ -1,7 +1,7 @@
 use crate::domain::{generate_session_name, Config, PreviewInfo, PreviewInfoKind};
 use crate::infrastructure::config::load_or_create;
+use crate::infrastructure::session_config::find;
 use crate::infrastructure::tmux::TmuxSession;
-use std::path::Path;
 
 pub fn preview(path: &str) -> PreviewInfo {
     let config = match load_or_create() {
@@ -18,7 +18,7 @@ pub fn preview(path: &str) -> PreviewInfo {
     };
 
     let tmuxinator_config =
-        find_tmuxinator_config(&canonical, &config.project_tmuxinator_file_options);
+        find(&canonical, &config.project_tmuxinator_file_options);
 
     let sessions = match crate::infrastructure::tmux::list_sessions() {
         Ok(s) => s,
@@ -44,16 +44,6 @@ pub fn preview(path: &str) -> PreviewInfo {
     }
 }
 
-fn find_tmuxinator_config(canonical: &str, options: &[String]) -> Option<String> {
-    for option in options {
-        let candidate = format!("{canonical}/{option}");
-        if Path::new(&candidate).exists() {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
 fn resolve_session<'a>(sessions: &'a [TmuxSession], canonical: &str) -> Option<&'a TmuxSession> {
     sessions.iter().find(|s| s.path == canonical)
 }
@@ -67,50 +57,6 @@ mod tests {
             name: name.to_string(),
             path: path.to_string(),
         }
-    }
-
-    // ── find_tmuxinator_config ──────────────────────────────────────────────
-
-    #[test]
-    fn no_options_returns_none() {
-        assert!(find_tmuxinator_config("/some/path", &[]).is_none());
-    }
-
-    #[test]
-    fn nonexistent_files_returns_none() {
-        let options = vec![".tmuxinator.yml".to_string()];
-        assert!(find_tmuxinator_config("/nonexistent/path/xyz", &options).is_none());
-    }
-
-    #[test]
-    fn first_existing_wins() {
-        let dir = tempfile::tempdir().unwrap();
-        let p = dir.path().to_str().unwrap();
-        std::fs::write(format!("{p}/.tmuxinator.yml"), "").unwrap();
-        std::fs::write(format!("{p}/.tmuxinator.conf"), "").unwrap();
-        let options = vec![
-            ".tmuxinator.yml".to_string(),
-            ".tmuxinator.conf".to_string(),
-        ];
-        assert_eq!(
-            find_tmuxinator_config(p, &options),
-            Some(format!("{p}/.tmuxinator.yml"))
-        );
-    }
-
-    #[test]
-    fn second_wins_when_first_missing() {
-        let dir = tempfile::tempdir().unwrap();
-        let p = dir.path().to_str().unwrap();
-        std::fs::write(format!("{p}/.tmuxinator.conf"), "").unwrap();
-        let options = vec![
-            ".tmuxinator.yml".to_string(),
-            ".tmuxinator.conf".to_string(),
-        ];
-        assert_eq!(
-            find_tmuxinator_config(p, &options),
-            Some(format!("{p}/.tmuxinator.conf"))
-        );
     }
 
     // ── resolve_session ─────────────────────────────────────────────────────
