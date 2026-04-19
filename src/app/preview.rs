@@ -1,4 +1,4 @@
-use crate::domain::{generate_session_name, Config, ListEntryKind, PreviewInfo};
+use crate::domain::{generate_session_name, Config, PreviewInfo, PreviewInfoKind};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::tmux::TmuxSession;
 use std::path::Path;
@@ -31,8 +31,8 @@ pub fn preview(path: &str) -> PreviewInfo {
     let active = resolve_session(&sessions, &canonical);
 
     let (kind, session_name) = match active {
-        Some(s) => (ListEntryKind::Session, s.name.clone()),
-        None => (ListEntryKind::Dir, generate_session_name(&canonical)),
+        Some(s) => (PreviewInfoKind::Session, s.name.clone()),
+        None => (PreviewInfoKind::Dir, generate_session_name(&canonical)),
     };
 
     PreviewInfo {

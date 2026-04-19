@@ -50,35 +50,24 @@ pub fn run() {
             );
 
             for entry in &entries {
-                let kind = match entry.kind {
-                    crate::domain::ListEntryKind::Dir => "dir",
-                    crate::domain::ListEntryKind::Session => "session",
-                };
-
-                let kind_icon = match entry.kind {
-                    crate::domain::ListEntryKind::Dir => "\u{f114}",
-                    crate::domain::ListEntryKind::Session => "\u{ebc8}",
+                use crate::domain::ListEntry;
+                let (kind_str, kind_icon, path, display) = match entry {
+                    ListEntry::Session(s) => ("session", "\u{ebc8}", s.root.as_str(), s.name.as_str()),
+                    ListEntry::Directory(d) => ("dir", "\u{f114}", d.path.as_str(), d.short_path.as_str()),
                 };
                 println!(
                     "{}\t{}\t{}",
-                    kind,
-                    entry.path,
-                    format!(
-                        "\x1b[38;5;33m{}\x1b[0m {}",
-                        kind_icon,
-                        entry
-                            .session_name
-                            .clone()
-                            .unwrap_or(entry.short_path.to_string())
-                    ),
+                    kind_str,
+                    path,
+                    format!("\x1b[38;5;33m{}\x1b[0m {}", kind_icon, display),
                 );
             }
         }
         Some(Commands::Preview { path }) => {
             let info = crate::app::preview::preview(&path);
             let kind = match info.kind {
-                crate::domain::ListEntryKind::Dir => "dir",
-                crate::domain::ListEntryKind::Session => "session",
+                crate::domain::PreviewInfoKind::Dir => "dir",
+                crate::domain::PreviewInfoKind::Session => "session",
             };
             println!("{:<12}{}", "Kind:", kind);
             println!("{:<12}{}", "Path:", info.path);

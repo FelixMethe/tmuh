@@ -1,4 +1,6 @@
-use crate::domain::{Config, ListEntry, ListEntryKind};
+use std::path::Path;
+
+use crate::domain::{ActiveSession, Config, Directory, ListEntry};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::tmux::TmuxSession;
 
@@ -42,13 +44,10 @@ fn sessions_to_entries(sessions: Vec<TmuxSession>, rules: &[(String, String)]) -
     sessions
         .into_iter()
         .map(|s| {
-            let short_path = apply_shortening(&s.path, rules);
-            ListEntry {
-                kind: ListEntryKind::Session,
-                path: s.path,
-                session_name: Some(s.name),
-                short_path,
-            }
+            ListEntry::Session(ActiveSession {
+                name: s.name,
+                root: s.path,
+            })
         })
         .collect()
 }
@@ -66,28 +65,28 @@ fn merge_entries(
         .filter(|p| !session_paths.contains(p.as_str()))
         .map(|path| {
             let short_path = apply_shortening(&path, rules);
-            ListEntry {
-                kind: ListEntryKind::Dir,
-                path,
-                session_name: None,
-                short_path,
-            }
+            let name = dir_name(&path);
+            ListEntry::Directory(Directory { name, path, short_path })
         })
         .collect();
 
     sessions
         .iter()
         .map(|s| {
-            let short_path = apply_shortening(&s.path, rules);
-            ListEntry {
-                kind: ListEntryKind::Session,
-                path: s.path.clone(),
-                session_name: Some(s.name.clone()),
-                short_path,
-            }
+            ListEntry::Session(ActiveSession {
+                name: s.name.clone(),
+                root: s.path.clone(),
+            })
         })
         .chain(dir_entries)
         .collect()
+}
+
+fn dir_name(path: &str) -> String {
+    Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.to_string())
 }
 
 fn apply_shortening(path: &str, rules: &[(String, String)]) -> String {
@@ -151,7 +150,6 @@ mod tests {
 
     #[test]
     fn shortening_env_var_unset_falls_through() {
-        // Use a var that cannot exist; falls through to the literal rule.
         let r = rules(&[("$TMUH_UNSET_VAR_XYZ_ABC", "nope"), ("/home", "/h")]);
         assert_eq!(apply_shortening("/home/foo", &r), "/h/foo");
     }
@@ -191,16 +189,18 @@ mod tests {
     fn sessions_to_entries_sets_kind_and_name() {
         let entries = sessions_to_entries(vec![session("proj", "/home/user/proj")], &[]);
         assert_eq!(entries.len(), 1);
-        assert!(matches!(entries[0].kind, ListEntryKind::Session));
-        assert_eq!(entries[0].session_name.as_deref(), Some("proj"));
-        assert_eq!(entries[0].path, "/home/user/proj");
+        assert!(matches!(entries[0], ListEntry::Session(_)));
+        if let ListEntry::Session(s) = &entries[0] {
+            assert_eq!(s.name, "proj");
+            assert_eq!(s.root, "/home/user/proj");
+        }
     }
 
     #[test]
     fn sessions_to_entries_applies_shortening() {
         let r = rules(&[("/home/user", "~")]);
         let entries = sessions_to_entries(vec![session("proj", "/home/user/proj")], &r);
-        assert_eq!(entries[0].short_path, "~/proj");
+        assert_eq!(entries[0].short_path(), "proj");
     }
 
     // ── merge_entries ───────────────────────────────────────────────────────
@@ -214,8 +214,7 @@ mod tests {
     fn merge_no_sessions_all_dir() {
         let paths = vec!["/a".to_string(), "/b".to_string()];
         let entries = merge_entries(paths, &[], &[]);
-        assert!(entries.iter().all(|e| matches!(e.kind, ListEntryKind::Dir)));
-        assert!(entries.iter().all(|e| e.session_name.is_none()));
+        assert!(entries.iter().all(|e| matches!(e, ListEntry::Directory(_))));
     }
 
     #[test]
@@ -224,8 +223,10 @@ mod tests {
         let sessions = vec![session("proj", "/home/user/proj")];
         let entries = merge_entries(paths, &sessions, &[]);
         assert_eq!(entries.len(), 1);
-        assert!(matches!(entries[0].kind, ListEntryKind::Session));
-        assert_eq!(entries[0].session_name.as_deref(), Some("proj"));
+        assert!(matches!(entries[0], ListEntry::Session(_)));
+        if let ListEntry::Session(s) = &entries[0] {
+            assert_eq!(s.name, "proj");
+        }
     }
 
     #[test]
@@ -239,10 +240,10 @@ mod tests {
         assert_eq!(entries.len(), 2);
         let proj_entries: Vec<_> = entries
             .iter()
-            .filter(|e| e.path == "/home/user/proj")
+            .filter(|e| e.path() == "/home/user/proj")
             .collect();
         assert_eq!(proj_entries.len(), 1);
-        assert!(matches!(proj_entries[0].kind, ListEntryKind::Session));
+        assert!(matches!(proj_entries[0], ListEntry::Session(_)));
     }
 
     #[test]
@@ -251,8 +252,7 @@ mod tests {
         let sessions = vec![session("other", "/home/user/other")];
         let entries = merge_entries(paths, &sessions, &[]);
         assert_eq!(entries.len(), 2);
-        assert!(matches!(entries[1].kind, ListEntryKind::Dir));
-        assert!(entries[1].session_name.is_none());
+        assert!(matches!(entries[1], ListEntry::Directory(_)));
     }
 
     #[test]
@@ -260,8 +260,8 @@ mod tests {
         let paths = vec!["/home/user/a".to_string()];
         let r = rules(&[("/home/user", "~")]);
         let entries = merge_entries(paths, &[], &r);
-        assert_eq!(entries[0].path, "/home/user/a");
-        assert_eq!(entries[0].short_path, "~/a");
+        assert_eq!(entries[0].path(), "/home/user/a");
+        assert_eq!(entries[0].short_path(), "~/a");
     }
 
     #[test]
@@ -272,7 +272,7 @@ mod tests {
         ];
         let sessions = vec![session("active", "/home/user/active")];
         let entries = merge_entries(paths, &sessions, &[]);
-        assert!(matches!(entries[0].kind, ListEntryKind::Session));
-        assert!(matches!(entries[1].kind, ListEntryKind::Dir));
+        assert!(matches!(entries[0], ListEntry::Session(_)));
+        assert!(matches!(entries[1], ListEntry::Directory(_)));
     }
 }

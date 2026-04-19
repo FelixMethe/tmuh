@@ -1,14 +1,34 @@
 #[derive(Debug, Clone)]
-pub enum ListEntryKind {
-    Dir,
-    Session,
+pub struct ActiveSession {
+    pub name: String,
+    pub root: String,
 }
 
-/// Represents an entry in the list of sessions and directories.
 #[derive(Debug, Clone)]
-pub struct ListEntry {
-    pub kind: ListEntryKind,
+pub struct Directory {
+    pub name: String,
     pub path: String,
-    pub session_name: Option<String>,
     pub short_path: String,
+}
+
+#[derive(Debug, Clone)]
+pub enum ListEntry {
+    Session(ActiveSession),
+    Directory(Directory),
+}
+
+impl ListEntry {
+    pub fn path(&self) -> &str {
+        match self {
+            ListEntry::Session(s) => &s.root,
+            ListEntry::Directory(d) => &d.path,
+        }
+    }
+
+    pub fn short_path(&self) -> &str {
+        match self {
+            ListEntry::Session(s) => &s.name,
+            ListEntry::Directory(d) => &d.short_path,
+        }
+    }
 }

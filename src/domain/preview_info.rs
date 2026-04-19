@@ -1,8 +1,12 @@
-use super::list_entry::ListEntryKind;
+#[derive(Debug)]
+pub enum PreviewInfoKind {
+    Dir,
+    Session,
+}
 
 #[derive(Debug)]
 pub struct PreviewInfo {
-    pub kind: ListEntryKind,
+    pub kind: PreviewInfoKind,
     pub path: String,
     pub session_name: String,
     pub git_root: Option<String>,
