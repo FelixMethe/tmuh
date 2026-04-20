@@ -1,26 +1,28 @@
-
 # tmuh
 
-This is a highly experimental tmux session manager. 
-> Please use it with caution and be aware that it might not work as expected. The main goal of this project is to provide me with a tool to manage my tmux sessions in a more efficient way. I want to be able to switch between different tmux sessions quickly and easily without having to remember the names of the sessions or the commands to switch to them.
+This is a highly experimental tmux session manager.
 
-The basic Idea is that you can switch and create different tmux sessions while using tmuxinator as a session manager.
+> [!WARNING]
+> Please use it with caution and be aware that it might not work as expected.
+> Breaking changes can (and will) be introduced by any update.
+
+This session manager can be used to create and view packages inside a picker like fzf-tmux.
 
 > This package is inspired by [sesh](https://github.com/joshmedeski/sesh)
 
-## Features
+## Why
 
-- Create a list of all tmux sessions and zoxide directories
-- connect to an existing tmux session
-- create a new tmux session (respect tmuxinator configuration if available)
-- preview directory (show some general information about the session or directory)
+I personally like to configure each tmux session right inside the folder where the project lives.
+Usually inside a `.local` folder. This is not a feature that a lot of tools provide.
+
+In addition I like to create and enter sessions using a simple picker. So I built this package.
 
 ## Installation
 
 You need to build this project yourself.
 
 ```bash
-RUST_LOG=error cargo build --release
+cargo build --release
 ```
 
 ### Requirements after building
@@ -59,13 +61,36 @@ This will allow you to press `prefix + k` to open a fzf menu with all your tmux 
 The configuration is done via a yaml file, that is located at `~/.config/tmuh/config.yml`. The configuration file has the following structure:
 
 ```yaml
-project-tmuxinator-file-options:
-    - .tmuxinator.yml
-    - .local/tmuxinator.yml
-    - .tmuxinator.conf
-disable-git-root: false
+session_config_paths:
+  - .tmuh.yml
+  - .local/tmuh.yml
 ```
 
-The `project-tmuxinator-file-options` option allows you to specify the file names that tmuh will look for when trying to find a tmuxinator configuration file. The search will start from the current directory and go up until it finds a file that matches one of the specified names.
+`session_config_paths` defines the relative paths (based on the git root) where we search for the session configuration.
 
-The `disable-git-root` option allows you to disable the git root search. If this option is set to true, tmuh will not search for a tmuxinator configuration file in the git root directory.
+## Session
+
+The session configuration allows you to define the sessions name and windows.
+
+```yml
+name: tmuh2 # optional name
+
+windows:
+  - hello:
+      panes:
+        - echo "Hello, World"
+  - tmuh:
+      layout: main-vertical # optional layout
+      panes:
+        - somePane:
+            commands: [] # pane without commands
+        - otherPane:
+            commands: # pane with multiple commands
+              - echo "first command"
+              - echo "second command"
+  - third-window:
+      layout: main-horizontal
+      panes:
+        - echo "tmuh is fantastic" # pane that is only defined by its command
+        - echo "tmuh is amazing"
+```

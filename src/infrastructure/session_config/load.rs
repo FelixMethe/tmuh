@@ -27,23 +27,26 @@ mod tests {
     #[test]
     fn tmuh_yml_example_parses() {
         let yaml = "\
-name: tmuh
-root: ~/Documents/GitHub/tmuh
+name: tmuh # optional name
 
 windows:
-    - hello:
-          panes:
-              - echo \"Hello, World\"
-    - tmuxinator:
-          layout: main-vertical
-          panes:
-              - echo \"tmuxinator is awesome\"
-              - echo \"tmuxinator is great\"
-    - tmuxp:
-          layout: main-horizontal
-          panes:
-              - echo \"tmuxp is fantastic\"
-              - echo \"tmuxp is amazing\"
+  - hello:
+      panes:
+        - echo \"Hello, World\"
+  - tmuh:
+      layout: main-vertical # optional layout
+      panes:
+        - somePane:
+            commands: [] # pane without commands
+        - otherPane:
+            commands: # pane with multiple commands
+              - echo \"first command\"
+              - echo \"second command\"
+  - third-window:
+      layout: main-horizontal
+      panes:
+        - echo \"tmuh is fantastic\" # pane that is only defined by its command
+        - echo \"tmuh is amazing\"
 ";
         // TODO: UPDATE FROM README
         let cfg = parse(yaml);
@@ -51,10 +54,10 @@ windows:
         assert_eq!(cfg.windows.len(), 3);
         assert_eq!(cfg.windows[0].name, "hello");
         assert_eq!(cfg.windows[0].panes[0].commands, vec!["echo \"Hello, World\""]);
-        assert_eq!(cfg.windows[1].name, "tmuxinator");
+        assert_eq!(cfg.windows[1].name, "tmuh");
         assert!(matches!(cfg.windows[1].layout, TmuxLayout::MainVertical));
         assert_eq!(cfg.windows[1].panes.len(), 2);
-        assert_eq!(cfg.windows[2].name, "tmuxp");
+        assert_eq!(cfg.windows[2].name, "third-window");
         assert!(matches!(cfg.windows[2].layout, TmuxLayout::MainHorizontal));
     }
 }
