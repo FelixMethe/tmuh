@@ -1,9 +1,9 @@
 use super::error::TmuxNewWindowError;
 use std::process::Command;
 
-pub fn new_window(session: &str, name: &str, cwd: &str) -> Result<(), TmuxNewWindowError> {
+pub fn new_window(session: &str, name: &str) -> Result<(), TmuxNewWindowError> {
     let status = Command::new("tmux")
-        .args(["new-window", "-t", session, "-n", name, "-c", cwd])
+        .args(["new-window", "-t", session, "-n", name])
         .status()
         .map_err(TmuxNewWindowError::CommandNotFound)?;
 

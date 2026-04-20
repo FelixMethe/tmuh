@@ -64,7 +64,7 @@ pub fn connect(entry: &ListEntry) -> Result<(), ConnectError> {
                     crate::infrastructure::tmux::create_session(&session_name, &path)
                         .map_err(ConnectError::Create)?;
 
-                    crate::app::session_setup::apply_session_config(&session_name, &cfg, &path)
+                    crate::app::session_setup::apply_session_config(&session_name, &cfg)
                         .map_err(ConnectError::ApplySessionConfig)?;
 
                     crate::infrastructure::tmux::attach_session(&session_name)

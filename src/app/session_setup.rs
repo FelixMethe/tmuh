@@ -44,22 +44,15 @@ impl std::error::Error for ApplySessionConfigError {
 pub fn apply_session_config(
     session_name: &str,
     config: &SessionConfig,
-    root: &str,
 ) -> Result<(), ApplySessionConfigError> {
     for (window_index, window) in config.windows.iter().enumerate() {
-        let first_pane_cwd = window
-            .panes
-            .first()
-            .and_then(|p| p.cwd.as_deref())
-            .unwrap_or(root);
-
         if window_index == 0 {
             // Target session only (no window index) so base-index is irrelevant.
             // After new-session there is exactly one window, so this is unambiguous.
             rename_window(session_name, &window.name)
                 .map_err(ApplySessionConfigError::RenameWindow)?;
         } else {
-            new_window(session_name, &window.name, first_pane_cwd)
+            new_window(session_name, &window.name)
                 .map_err(ApplySessionConfigError::NewWindow)?;
         }
 
@@ -73,10 +66,9 @@ pub fn apply_session_config(
             get_pane_id(&win_target).map_err(ApplySessionConfigError::GetPaneId)?,
         ];
 
-        for pane in window.panes.iter().skip(1) {
-            let cwd = pane.cwd.as_deref().unwrap_or(root);
+        for _ in window.panes.iter().skip(1) {
             let pane_id =
-                split_window(&win_target, cwd).map_err(ApplySessionConfigError::SplitWindow)?;
+                split_window(&win_target).map_err(ApplySessionConfigError::SplitWindow)?;
             pane_ids.push(pane_id);
         }
 

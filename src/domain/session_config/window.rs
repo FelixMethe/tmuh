@@ -52,3 +52,24 @@ impl<'de> Deserialize<'de> for WindowConfig {
         deserializer.deserialize_map(WindowVisitor)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(yaml: &str) -> WindowConfig {
+        serde_yaml::from_str(yaml).expect("parse failed")
+    }
+
+    #[test]
+    fn window_name_from_key() {
+        let w = parse("editor:\n  panes: []\n");
+        assert_eq!(w.name, "editor");
+    }
+
+    #[test]
+    fn layout_defaults_to_tiled_when_omitted() {
+        let w = parse("w:\n  panes: []\n");
+        assert!(matches!(w.layout, TmuxLayout::Tiled));
+    }
+}

@@ -21,3 +21,26 @@ impl TmuxLayout {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layout_variants_parse() {
+        for (yaml_val, expected) in [
+            ("even-horizontal", TmuxLayout::EvenHorizontal),
+            ("even-vertical", TmuxLayout::EvenVertical),
+            ("main-horizontal", TmuxLayout::MainHorizontal),
+            ("main-vertical", TmuxLayout::MainVertical),
+            ("tiled", TmuxLayout::Tiled),
+        ] {
+            let layout: TmuxLayout = serde_yaml::from_str(yaml_val).unwrap();
+            assert_eq!(
+                layout.as_tmux_str(),
+                expected.as_tmux_str(),
+                "layout {yaml_val} did not parse correctly"
+            );
+        }
+    }
+}
