@@ -19,7 +19,7 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
         Err(_) => (path.to_string(), None),
     };
 
-    let tmuxinator_config = find(&canonical, &config.project_tmuxinator_file_options);
+    let session_config_path = find(&canonical, &config.session_config_paths);
 
     let sessions = match crate::infrastructure::tmux::list_sessions() {
         Ok(s) => s,
@@ -35,7 +35,7 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
             path: canonical,
             session_name: s.name.clone(),
             git_root,
-            tmuxinator_config,
+            session_config: session_config_path,
         };
     }
 
@@ -45,7 +45,7 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
             path: canonical,
             session_name: session.name.clone(),
             git_root,
-            tmuxinator_config,
+            session_config: session_config_path,
         };
     }
 
@@ -54,7 +54,7 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
         path: canonical,
         session_name: generate_session_name(path),
         git_root,
-        tmuxinator_config,
+        session_config: session_config_path,
     }
 }
 

@@ -20,10 +20,10 @@ impl fmt::Display for ConnectError {
             ConnectError::Attach(e) => write!(f, "failed to attach session: {e}"),
             ConnectError::Create(e) => write!(f, "failed to create session: {e}"),
             ConnectError::LoadSessionConfig(e) => {
-                write!(f, "failed to load tmuxinator session config: {e}")
+                write!(f, "failed to load session config: {e}")
             }
             ConnectError::ApplySessionConfig(e) => {
-                write!(f, "failed to apply tmuxinator session config: {e}")
+                write!(f, "failed to apply session config: {e}")
             }
         }
     }
@@ -48,12 +48,12 @@ pub fn connect(entry: &ListEntry) -> Result<(), ConnectError> {
         ListEntry::Directory(_) => {
             let info = preview(entry);
 
-            match &info.tmuxinator_config {
+            match &info.session_config {
                 Some(cfg_path) => {
                     let cfg = match load(Path::new(cfg_path)) {
                         Ok(cfg) => cfg,
                         Err(e) => {
-                            log::error!("Failed to load tmuxinator config at {cfg_path}: {e}");
+                            log::error!("Failed to load config at {cfg_path}: {e}");
                             return Err(ConnectError::LoadSessionConfig(e));
                         }
                     };

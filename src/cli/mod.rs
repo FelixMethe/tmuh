@@ -83,8 +83,8 @@ pub fn run() {
             if let Some(root) = &info.git_root {
                 println!("{:<12}{}", "Git root:", root);
             }
-            if let Some(cfg) = &info.tmuxinator_config {
-                println!("{:<12}{}", "Tmuxinator:", cfg);
+            if let Some(cfg) = &info.session_config {
+                println!("{:<12}{}", "Session config:", cfg);
             }
         }
         Some(Commands::Connect { list_entry_string }) => {
