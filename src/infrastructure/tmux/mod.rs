@@ -1,11 +1,23 @@
 mod attach_session;
 mod create_session;
 mod error;
+mod get_pane_id;
 mod list_sessions;
+mod new_window;
+mod rename_window;
+mod select_layout;
+mod send_keys;
 mod session;
+mod split_window;
 
 pub use attach_session::*;
 pub use create_session::*;
 pub use error::*;
+pub use get_pane_id::*;
 pub use list_sessions::*;
+pub use new_window::*;
+pub use rename_window::*;
+pub use select_layout::*;
+pub use send_keys::*;
 pub use session::*;
+pub use split_window::*;

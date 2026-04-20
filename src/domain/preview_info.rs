@@ -10,5 +10,5 @@ pub struct PreviewInfo {
     pub path: String,
     pub session_name: String,
     pub git_root: Option<String>,
-    pub tmuxinator_config: Option<String>,
+    pub session_config: Option<String>,
 }

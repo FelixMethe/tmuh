@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use crate::domain::{ActiveSession, Config, Directory, ListEntry};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::tmux::TmuxSession;
