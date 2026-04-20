@@ -24,17 +24,27 @@ impl<'de> Deserialize<'de> for PaneConfig {
                 })
             }
 
-            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<PaneConfig, A::Error> {
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<PaneConfig, A::Error> {
                 #[derive(Deserialize)]
                 struct PaneBody {
                     #[serde(default)]
                     commands: Vec<String>,
                 }
-                let body =
-                    PaneBody::deserialize(de::value::MapAccessDeserializer::new(map))?;
-                Ok(PaneConfig {
-                    commands: body.commands,
-                })
+
+                let first_key: Option<String> = map.next_key()?;
+                match first_key {
+                    None => Ok(PaneConfig { commands: vec![] }),
+                    Some(key) if key == "commands" => {
+                        let commands: Vec<String> = map.next_value()?;
+                        while map.next_key::<String>()?.is_some() {}
+                        Ok(PaneConfig { commands })
+                    }
+                    Some(_name) => {
+                        // Named pane: value holds the pane body
+                        let body: PaneBody = map.next_value()?;
+                        Ok(PaneConfig { commands: body.commands })
+                    }
+                }
             }
         }
 
@@ -55,16 +65,16 @@ mod tests {
         let pane = parse("echo hello");
         assert_eq!(pane.commands, vec!["echo hello"]);
     }
-
+    
     #[test]
-    fn pane_as_map_with_commands() {
-        let pane = parse("commands: [cmd1, cmd2]");
-        assert_eq!(pane.commands, vec!["cmd1", "cmd2"]);
+    fn named_pane_with_commands() {
+        let pane = parse("otherPane:\n  commands:\n    - echo first\n    - echo second\n");
+        assert_eq!(pane.commands, vec!["echo first", "echo second"]);
     }
 
     #[test]
-    fn pane_with_no_commands() {
-        let pane = parse("commands: []");
+    fn named_pane_with_empty_commands() {
+        let pane = parse("somePane:\n  commands: []\n");
         assert!(pane.commands.is_empty());
     }
 }
