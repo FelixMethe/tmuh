@@ -43,6 +43,7 @@ impl std::error::Error for ApplySessionConfigError {
 
 pub fn apply_session_config(
     session_name: &str,
+    session_path: &str,
     config: &SessionConfig,
 ) -> Result<(), ApplySessionConfigError> {
     for (window_index, window) in config.windows.iter().enumerate() {
@@ -52,7 +53,7 @@ pub fn apply_session_config(
             rename_window(session_name, &window.name)
                 .map_err(ApplySessionConfigError::RenameWindow)?;
         } else {
-            new_window(session_name, &window.name)
+            new_window(session_name, &window.name, session_path)
                 .map_err(ApplySessionConfigError::NewWindow)?;
         }
 
@@ -62,13 +63,12 @@ pub fn apply_session_config(
         // Get the ID of the first pane (created implicitly by new-session / new-window),
         // then collect IDs for each additional pane we split. Using pane IDs avoids any
         // dependency on pane-base-index.
-        let mut pane_ids = vec![
-            get_pane_id(&win_target).map_err(ApplySessionConfigError::GetPaneId)?,
-        ];
+        let mut pane_ids =
+            vec![get_pane_id(&win_target).map_err(ApplySessionConfigError::GetPaneId)?];
 
         for _ in window.panes.iter().skip(1) {
-            let pane_id =
-                split_window(&win_target).map_err(ApplySessionConfigError::SplitWindow)?;
+            let pane_id = split_window(&win_target, session_path)
+                .map_err(ApplySessionConfigError::SplitWindow)?;
             pane_ids.push(pane_id);
         }
 
