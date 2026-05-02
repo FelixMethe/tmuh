@@ -1,27 +1,18 @@
-use std::{fs, path::Path};
-
 use crate::domain::session_config::SessionConfig;
 
-use super::error::SessionConfigError;
+use super::SessionConfigError;
 
-pub fn load(path: &Path) -> Result<SessionConfig, SessionConfigError> {
-    let content = fs::read_to_string(path)?;
-    let config: SessionConfig = serde_yaml::from_str(&content)?;
-    log::debug!("loaded session config from {}", path.display());
-    Ok(config)
+pub fn parse(content: &str) -> Result<SessionConfig, SessionConfigError> {
+    Ok(serde_yaml::from_str(content)?)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::session_config::TmuxLayout;
-    use std::io::Write;
-    use tempfile::NamedTempFile;
 
-    fn parse(yaml: &str) -> SessionConfig {
-        let mut f = NamedTempFile::new().unwrap();
-        f.write_all(yaml.as_bytes()).unwrap();
-        load(f.path()).expect("parse failed")
+    fn parse_yaml(yaml: &str) -> SessionConfig {
+        parse(yaml).expect("parse failed")
     }
 
     #[test]
@@ -49,7 +40,7 @@ windows:
         - echo \"tmuh is amazing\"
 ";
         // TODO: UPDATE FROM README
-        let cfg = parse(yaml);
+        let cfg = parse_yaml(yaml);
         assert_eq!(cfg.name.as_deref(), Some("tmuh"));
         assert_eq!(cfg.windows.len(), 3);
         assert_eq!(cfg.windows[0].name, "hello");
