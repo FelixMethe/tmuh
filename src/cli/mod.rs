@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::{CommandFactory, Parser, Subcommand};
 use log;
 
@@ -32,6 +34,31 @@ enum Commands {
     Connect {
         list_entry_string: String,
     },
+    /// Manage session config files
+    SessionConfig {
+        #[command(subcommand)]
+        command: SessionConfigCommands,
+    },
+}
+
+#[derive(Subcommand)]
+enum SessionConfigCommands {
+    /// Create a starter session config file
+    Create {
+        /// Output format (json or yml/yaml)
+        #[arg(long = "type", value_enum)]
+        format: SessionConfigFormat,
+        /// Path to write the config file to
+        file_path: PathBuf,
+    },
+}
+
+#[derive(clap::ValueEnum, Clone)]
+enum SessionConfigFormat {
+    Json,
+    Yml,
+    #[value(alias = "yaml")]
+    Yaml,
 }
 
 #[derive(Parser)]
@@ -98,6 +125,26 @@ pub fn run() {
                 std::process::exit(1);
             }
         }
+        Some(Commands::SessionConfig { command }) => match command {
+            SessionConfigCommands::Create { format, file_path } => {
+                let file_type = match format {
+                    SessionConfigFormat::Json => {
+                        crate::infrastructure::session_config::create::FileType::Json
+                    }
+                    SessionConfigFormat::Yml | SessionConfigFormat::Yaml => {
+                        crate::infrastructure::session_config::create::FileType::Yaml
+                    }
+                };
+                if let Err(e) = crate::infrastructure::session_config::create::create(
+                    file_type,
+                    &file_path,
+                ) {
+                    log::error!("{e}");
+                    std::process::exit(1);
+                }
+                println!("created {}", file_path.display());
+            }
+        },
         None => {
             Cli::command().print_help().unwrap();
         }

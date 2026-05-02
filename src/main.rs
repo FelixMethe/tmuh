@@ -18,5 +18,6 @@ fn main() {
 
     builder.init();
 
+    crate::infrastructure::config::ensure_schema_written();
     cli::run();
 }

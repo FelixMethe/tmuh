@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/FelixMethe/tmuh/v0.1.0/docs/schema/session-config.json",
+  "title": "Session Configuration",
+  "description": "Configuration for a tmux session",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": {
+      "type": "string",
+      "description": "Name of the tmux session"
+    },
+    "root": {
+      "type": "string",
+      "description": "Working directory for the session"
+    },
+    "windows": {
+      "type": "array",
+      "description": "List of windows in the tmux session",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the window"
+          },
+          "layout": {
+            "type": "string",
+            "description": "Tmux layout for the window (defaults to tiled)",
+            "enum": ["even-horizontal", "even-vertical", "main-horizontal", "main-vertical", "tiled"],
+            "default": "tiled"
+          },
+          "panes": {
+            "type": "array",
+            "description": "List of panes in the window",
+            "default": [],
+            "items": {
+              "type": "object",
+              "properties": {
+                "commands": {
+                  "type": "array",
+                  "description": "Commands to run in the pane",
+                  "default": [],
+                  "items": { "type": "string" }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
