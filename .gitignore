@@ -1,4 +1,5 @@
 target
+result
 tarpaulin-report.html
 .local
 build_rs_cov.profraw
