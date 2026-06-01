@@ -21,9 +21,13 @@ In addition I like to create and enter sessions using a simple picker. So I buil
 
 You need to build this project yourself.
 
+Either using the normal cargo build:
+
 ```bash
 cargo build --release
 ```
+
+or use nix.
 
 ### Requirements after building
 
