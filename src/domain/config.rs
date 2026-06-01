@@ -14,7 +14,9 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             session_config_paths: vec![
+                ".tmuh.json".into(),
                 ".tmuh.yml".into(),
+                ".local/tmuh.json".into(),
                 ".local/tmuh.yml".into(),
             ],
             path_shortening_rules: vec![("$HOME".into(), "~".into())],

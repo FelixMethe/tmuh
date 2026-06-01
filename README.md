@@ -72,6 +72,15 @@ session_config_paths:
 
 The session configuration allows you to define the sessions name and windows.
 
+To create a session configuration, you can run the following command inside your project:
+
+```bash
+tmuh session-config create --type json tmuh.json
+```
+
+Or use `--type yaml` to create a yaml configuration.
+
+
 ```yml
 name: tmuh2 # optional name
 
