@@ -57,6 +57,7 @@ mod tests {
         let config = SessionConfig {
             name: Some("my-session".to_string()),
             root: None,
+            global_commands: vec![],
             windows: vec![WindowConfig {
                 name: "main".to_string(),
                 layout: TmuxLayout::Tiled,
@@ -77,6 +78,7 @@ mod tests {
         let config = SessionConfig {
             name: None,
             root: None,
+            global_commands: vec![],
             windows: vec![WindowConfig {
                 name: "w".to_string(),
                 layout: TmuxLayout::MainVertical,

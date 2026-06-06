@@ -8,6 +8,7 @@ mod rename_window;
 mod select_layout;
 mod send_keys;
 mod session;
+mod set_option;
 mod split_window;
 
 pub use attach_session::*;
@@ -20,4 +21,5 @@ pub use rename_window::*;
 pub use select_layout::*;
 pub use send_keys::*;
 pub use session::*;
+pub use set_option::*;
 pub use split_window::*;

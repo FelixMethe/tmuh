@@ -6,6 +6,8 @@ use super::WindowConfig;
 pub struct SessionConfig {
     pub name: Option<String>,
     pub root: Option<String>,
+    #[serde(default)]
+    pub global_commands: Vec<String>,
     pub windows: Vec<WindowConfig>,
 }
 

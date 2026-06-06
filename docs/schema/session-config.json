@@ -14,6 +14,12 @@
       "type": "string",
       "description": "Working directory for the session"
     },
+    "global_commands": {
+      "type": "array",
+      "description": "Commands run before pane-specific commands in every pane, and in any window created after session setup",
+      "default": [],
+      "items": { "type": "string" }
+    },
     "windows": {
       "type": "array",
       "description": "List of windows in the tmux session",
