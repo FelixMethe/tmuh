@@ -89,6 +89,8 @@ Or use `--type yaml` to create a yaml configuration.
 name: tmuh2 # optional name
 
 windows:
+  - global_commands: # optional global commands that are executed in every pane of the window
+      - echo "This is a global command"
   - hello:
       panes:
         - echo "Hello, World"

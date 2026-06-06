@@ -240,3 +240,29 @@ impl std::error::Error for TmuxSendKeysError {
         }
     }
 }
+
+#[derive(Debug)]
+pub enum TmuxSetSessionOptionError {
+    CommandNotFound(std::io::Error),
+    CommandFailed(String),
+}
+
+impl fmt::Display for TmuxSetSessionOptionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TmuxSetSessionOptionError::CommandNotFound(e) => write!(f, "tmux not found: {e}"),
+            TmuxSetSessionOptionError::CommandFailed(msg) => {
+                write!(f, "tmux set-option failed: {msg}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for TmuxSetSessionOptionError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            TmuxSetSessionOptionError::CommandNotFound(e) => Some(e),
+            TmuxSetSessionOptionError::CommandFailed(_) => None,
+        }
+    }
+}

@@ -1,8 +1,8 @@
 use crate::domain::session_config::SessionConfig;
 use crate::infrastructure::tmux::{
-    get_pane_id, new_window, rename_window, select_layout, send_keys, split_window,
-    TmuxGetPaneIdError, TmuxNewWindowError, TmuxRenameWindowError, TmuxSelectLayoutError,
-    TmuxSendKeysError, TmuxSplitWindowError,
+    get_pane_id, new_window, rename_window, select_layout, send_keys, set_session_option,
+    split_window, TmuxGetPaneIdError, TmuxNewWindowError, TmuxRenameWindowError,
+    TmuxSelectLayoutError, TmuxSendKeysError, TmuxSetSessionOptionError, TmuxSplitWindowError,
 };
 
 #[derive(Debug)]
@@ -13,6 +13,7 @@ pub enum ApplySessionConfigError {
     SelectLayout(TmuxSelectLayoutError),
     SendKeys(TmuxSendKeysError),
     GetPaneId(TmuxGetPaneIdError),
+    SetSessionOption(TmuxSetSessionOptionError),
 }
 
 impl std::fmt::Display for ApplySessionConfigError {
@@ -24,6 +25,7 @@ impl std::fmt::Display for ApplySessionConfigError {
             Self::SelectLayout(e) => write!(f, "failed to select layout: {e}"),
             Self::SendKeys(e) => write!(f, "failed to send keys: {e}"),
             Self::GetPaneId(e) => write!(f, "failed to get pane id: {e}"),
+            Self::SetSessionOption(e) => write!(f, "failed to set session option: {e}"),
         }
     }
 }
@@ -37,6 +39,7 @@ impl std::error::Error for ApplySessionConfigError {
             Self::SelectLayout(e) => Some(e),
             Self::SendKeys(e) => Some(e),
             Self::GetPaneId(e) => Some(e),
+            Self::SetSessionOption(e) => Some(e),
         }
     }
 }
@@ -76,10 +79,23 @@ pub fn apply_session_config(
             .map_err(ApplySessionConfigError::SelectLayout)?;
 
         for (pane, pane_id) in window.panes.iter().zip(pane_ids.iter()) {
+            for cmd in &config.global_commands {
+                send_keys(pane_id, cmd).map_err(ApplySessionConfigError::SendKeys)?;
+            }
             for cmd in &pane.commands {
                 send_keys(pane_id, cmd).map_err(ApplySessionConfigError::SendKeys)?;
             }
         }
+    }
+
+    // Set default-command after all setup panes are created to avoid double-execution.
+    // This causes tmux to run global_commands automatically in any window opened after
+    // this initial setup.
+    if !config.global_commands.is_empty() {
+        let joined = config.global_commands.join("; ");
+        let default_cmd = format!("$SHELL -lc \"{joined}; exec $SHELL\"");
+        set_session_option(session_name, "default-command", &default_cmd)
+            .map_err(ApplySessionConfigError::SetSessionOption)?;
     }
 
     Ok(())

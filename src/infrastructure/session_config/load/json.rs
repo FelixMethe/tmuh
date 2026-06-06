@@ -14,6 +14,8 @@ struct JsonSessionConfig {
     name: Option<String>,
     root: Option<String>,
     #[serde(default)]
+    global_commands: Vec<String>,
+    #[serde(default)]
     windows: Vec<JsonWindowConfig>,
 }
 
@@ -37,6 +39,7 @@ impl From<JsonSessionConfig> for SessionConfig {
         SessionConfig {
             name: j.name,
             root: j.root,
+            global_commands: j.global_commands,
             windows: j.windows.into_iter().map(Into::into).collect(),
         }
     }
