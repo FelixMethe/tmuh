@@ -5,6 +5,7 @@ use std::fmt;
 #[derive(Debug, Clone)]
 pub struct PaneConfig {
     pub commands: Vec<String>,
+    pub skip_global_commands: bool,
 }
 
 impl<'de> Deserialize<'de> for PaneConfig {
@@ -21,6 +22,7 @@ impl<'de> Deserialize<'de> for PaneConfig {
             fn visit_str<E: de::Error>(self, v: &str) -> Result<PaneConfig, E> {
                 Ok(PaneConfig {
                     commands: vec![v.to_string()],
+                    skip_global_commands: false,
                 })
             }
 
@@ -29,20 +31,29 @@ impl<'de> Deserialize<'de> for PaneConfig {
                 struct PaneBody {
                     #[serde(default)]
                     commands: Vec<String>,
+                    #[serde(default)]
+                    skip_global_commands: bool,
                 }
 
                 let first_key: Option<String> = map.next_key()?;
                 match first_key {
-                    None => Ok(PaneConfig { commands: vec![] }),
+                    None => Ok(PaneConfig { commands: vec![], skip_global_commands: false }),
                     Some(key) if key == "commands" => {
                         let commands: Vec<String> = map.next_value()?;
-                        while map.next_key::<String>()?.is_some() {}
-                        Ok(PaneConfig { commands })
+                        let mut skip_global_commands = false;
+                        while let Some(k) = map.next_key::<String>()? {
+                            if k == "skip_global_commands" {
+                                skip_global_commands = map.next_value()?;
+                            } else {
+                                let _: de::IgnoredAny = map.next_value()?;
+                            }
+                        }
+                        Ok(PaneConfig { commands, skip_global_commands })
                     }
                     Some(_name) => {
                         // Named pane: value holds the pane body
                         let body: PaneBody = map.next_value()?;
-                        Ok(PaneConfig { commands: body.commands })
+                        Ok(PaneConfig { commands: body.commands, skip_global_commands: body.skip_global_commands })
                     }
                 }
             }

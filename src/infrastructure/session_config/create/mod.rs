@@ -33,6 +33,7 @@ fn demo_config() -> SessionConfig {
             layout: TmuxLayout::Tiled,
             panes: vec![PaneConfig {
                 commands: vec!["echo 'Hello World'".to_string()],
+                skip_global_commands: false,
             }],
         }],
     }

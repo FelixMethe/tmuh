@@ -79,8 +79,10 @@ pub fn apply_session_config(
             .map_err(ApplySessionConfigError::SelectLayout)?;
 
         for (pane, pane_id) in window.panes.iter().zip(pane_ids.iter()) {
-            for cmd in &config.global_commands {
-                send_keys(pane_id, cmd).map_err(ApplySessionConfigError::SendKeys)?;
+            if !pane.skip_global_commands {
+                for cmd in &config.global_commands {
+                    send_keys(pane_id, cmd).map_err(ApplySessionConfigError::SendKeys)?;
+                }
             }
             for cmd in &pane.commands {
                 send_keys(pane_id, cmd).map_err(ApplySessionConfigError::SendKeys)?;
