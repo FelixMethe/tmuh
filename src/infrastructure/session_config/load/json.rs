@@ -32,6 +32,8 @@ struct JsonWindowConfig {
 struct JsonPaneConfig {
     #[serde(default)]
     commands: Vec<String>,
+    #[serde(default)]
+    skip_global_commands: bool,
 }
 
 impl From<JsonSessionConfig> for SessionConfig {
@@ -57,7 +59,7 @@ impl From<JsonWindowConfig> for WindowConfig {
 
 impl From<JsonPaneConfig> for PaneConfig {
     fn from(j: JsonPaneConfig) -> Self {
-        PaneConfig { commands: j.commands }
+        PaneConfig { commands: j.commands, skip_global_commands: j.skip_global_commands }
     }
 }
 

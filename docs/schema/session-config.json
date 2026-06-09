@@ -49,6 +49,11 @@
                   "description": "Commands to run in the pane",
                   "default": [],
                   "items": { "type": "string" }
+                },
+                "skip_global_commands": {
+                  "type": "boolean",
+                  "description": "When true, global_commands are not run in this pane",
+                  "default": false
                 }
               },
               "additionalProperties": false
