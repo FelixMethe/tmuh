@@ -52,7 +52,8 @@ bind-key "k" run-shell '\
                 --with-nth=4 \
                 --delimiter="\t" \
                 --preview-window "right:55%,hidden" \
-                --preview "tmuh preview {}" \
+                --preview "tmuh preview {2}" \
+            | cut -f2 \
     )"\
 '
 

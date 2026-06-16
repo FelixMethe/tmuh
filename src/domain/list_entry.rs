@@ -17,6 +17,7 @@ pub enum ListEntry {
 }
 
 impl ListEntry {
+    #[cfg(test)]
     pub fn path(&self) -> &str {
         match self {
             ListEntry::Session(s) => &s.root,
@@ -36,24 +37,5 @@ impl ListEntry {
             display,
             format!("\x1b[38;5;33m{}\x1b[0m {}", kind_icon, display),
         );
-    }
-
-    pub fn from_display_string(s: &str) -> Option<ListEntry> {
-        let mut parts = s.splitn(4, "\t");
-        let kind_str = parts.next()?;
-        let path = parts.next()?;
-        let display_clean = parts.next()?;
-
-        match kind_str {
-            "session" => Some(ListEntry::Session(ActiveSession {
-                name: display_clean.to_string(),
-                root: path.to_string(),
-            })),
-            "dir" => Some(ListEntry::Directory(Directory {
-                path: path.to_string(),
-                short_path: display_clean.to_string(),
-            })),
-            _ => None,
-        }
     }
 }
