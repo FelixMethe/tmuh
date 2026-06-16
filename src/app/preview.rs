@@ -1,9 +1,9 @@
-use crate::domain::{generate_session_name, Config, ListEntry, PreviewInfo, PreviewInfoKind};
+use crate::domain::{generate_session_name, Config, PreviewInfo, PreviewInfoKind};
 use crate::infrastructure::config::load_or_create;
 use crate::infrastructure::session_config::find;
 use crate::infrastructure::tmux::TmuxSession;
 
-pub fn preview(entry: &ListEntry) -> PreviewInfo {
+pub fn preview(path: &str) -> PreviewInfo {
     let config = match load_or_create() {
         Ok(c) => c,
         Err(e) => {
@@ -12,11 +12,11 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
         }
     };
 
-    let path = entry.path();
+    let path = absolutize(path);
 
-    let (canonical, git_root) = match crate::infrastructure::git::get_root(path) {
+    let (canonical, git_root) = match crate::infrastructure::git::get_root(&path) {
         Ok(root) => (root.clone(), Some(root)),
-        Err(_) => (path.to_string(), None),
+        Err(_) => (path.clone(), None),
     };
 
     let session_config_path = find(&canonical, &config.session_config_paths);
@@ -28,16 +28,6 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
             Vec::new()
         }
     };
-
-    if let ListEntry::Session(s) = entry {
-        return PreviewInfo {
-            kind: PreviewInfoKind::Session,
-            path: canonical,
-            session_name: s.name.clone(),
-            git_root,
-            session_config: session_config_path,
-        };
-    }
 
     if let Some(session) = resolve_session(&sessions, &canonical) {
         return PreviewInfo {
@@ -52,10 +42,19 @@ pub fn preview(entry: &ListEntry) -> PreviewInfo {
     PreviewInfo {
         kind: PreviewInfoKind::Dir,
         path: canonical,
-        session_name: generate_session_name(path),
+        session_name: generate_session_name(&path),
         git_root,
         session_config: session_config_path,
     }
+}
+
+// Callers may pass a relative path (e.g. "..", "." typed directly on the CLI), unlike
+// `tmuh list`'s output which is always absolute (sourced from zoxide/tmux). Resolve it
+// to an absolute, normalized path so session matching and name generation are correct.
+fn absolutize(path: &str) -> String {
+    std::fs::canonicalize(path)
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| path.to_string())
 }
 
 fn resolve_session<'a>(sessions: &'a [TmuxSession], canonical: &str) -> Option<&'a TmuxSession> {
@@ -71,6 +70,25 @@ mod tests {
             name: name.to_string(),
             path: path.to_string(),
         }
+    }
+
+    // ── absolutize ──────────────────────────────────────────────────────────
+
+    #[test]
+    fn absolutize_resolves_dotdot_components() {
+        let base = tempfile::tempdir().unwrap();
+        let sub = base.path().join("sub");
+        std::fs::create_dir(&sub).unwrap();
+
+        let relative = sub.join("..").join("sub");
+        let resolved = absolutize(relative.to_str().unwrap());
+
+        assert_eq!(resolved, std::fs::canonicalize(&sub).unwrap().to_str().unwrap());
+    }
+
+    #[test]
+    fn absolutize_nonexistent_path_falls_back_to_input() {
+        assert_eq!(absolutize("/this/path/does/not/exist"), "/this/path/does/not/exist");
     }
 
     // ── resolve_session ─────────────────────────────────────────────────────

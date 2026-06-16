@@ -1,6 +1,6 @@
 use crate::app::preview::preview;
 use crate::app::session_setup::ApplySessionConfigError;
-use crate::domain::ListEntry;
+use crate::domain::PreviewInfoKind;
 use crate::infrastructure::session_config::{load, SessionConfigError};
 use crate::infrastructure::tmux::{TmuxAttachSessionError, TmuxCreateSessionError};
 use std::fmt;
@@ -40,48 +40,42 @@ impl std::error::Error for ConnectError {
     }
 }
 
-pub fn connect(entry: &ListEntry) -> Result<(), ConnectError> {
-    match entry {
-        ListEntry::Session(s) => {
-            crate::infrastructure::tmux::attach_session(&s.name).map_err(ConnectError::Attach)
+pub fn connect(path: &str) -> Result<(), ConnectError> {
+    let info = preview(path);
+
+    if matches!(info.kind, PreviewInfoKind::Session) {
+        return crate::infrastructure::tmux::attach_session(&info.session_name)
+            .map_err(ConnectError::Attach);
+    }
+
+    match &info.session_config {
+        Some(cfg_path) => {
+            let cfg = match load(Path::new(cfg_path)) {
+                Ok(cfg) => cfg,
+                Err(e) => {
+                    log::error!("Failed to load config at {cfg_path}: {e}");
+                    return Err(ConnectError::LoadSessionConfig(e));
+                }
+            };
+
+            let session_name = cfg.name.as_ref().unwrap_or(&info.session_name);
+            let session_path = cfg.root.as_ref().unwrap_or(&info.path);
+
+            crate::infrastructure::tmux::create_session(session_name, session_path)
+                .map_err(ConnectError::Create)?;
+
+            crate::app::session_setup::apply_session_config(session_name, session_path, &cfg)
+                .map_err(ConnectError::ApplySessionConfig)?;
+
+            crate::infrastructure::tmux::attach_session(session_name)
+                .map_err(ConnectError::Attach)
         }
-        ListEntry::Directory(_) => {
-            let info = preview(entry);
+        None => {
+            crate::infrastructure::tmux::create_session(&info.session_name, &info.path)
+                .map_err(ConnectError::Create)?;
 
-            match &info.session_config {
-                Some(cfg_path) => {
-                    let cfg = match load(Path::new(cfg_path)) {
-                        Ok(cfg) => cfg,
-                        Err(e) => {
-                            log::error!("Failed to load config at {cfg_path}: {e}");
-                            return Err(ConnectError::LoadSessionConfig(e));
-                        }
-                    };
-
-                    let session_name = cfg.name.as_ref().unwrap_or(&info.session_name);
-                    let path = cfg.root.as_ref().unwrap_or(&info.path);
-
-                    crate::infrastructure::tmux::create_session(&session_name, &path)
-                        .map_err(ConnectError::Create)?;
-
-                    crate::app::session_setup::apply_session_config(
-                        &session_name,
-                        &path.as_str(),
-                        &cfg,
-                    )
-                    .map_err(ConnectError::ApplySessionConfig)?;
-
-                    crate::infrastructure::tmux::attach_session(&session_name)
-                        .map_err(ConnectError::Attach)
-                }
-                None => {
-                    crate::infrastructure::tmux::create_session(&info.session_name, &info.path)
-                        .map_err(ConnectError::Create)?;
-
-                    crate::infrastructure::tmux::attach_session(&info.session_name)
-                        .map_err(ConnectError::Attach)
-                }
-            }
+            crate::infrastructure::tmux::attach_session(&info.session_name)
+                .map_err(ConnectError::Attach)
         }
     }
 }

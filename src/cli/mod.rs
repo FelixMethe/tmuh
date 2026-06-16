@@ -3,8 +3,6 @@ use std::path::PathBuf;
 use clap::{CommandFactory, Parser, Subcommand};
 use log;
 
-use crate::domain::ListEntry;
-
 #[derive(Parser)]
 #[command(version, about = "tmuh is a session manager for tmux")]
 struct Cli {
@@ -20,19 +18,17 @@ enum Commands {
         options: ListOptions,
     },
 
-    // Show detailed info about a tmux session or zoxide entry by a given list entry
-    //
-    // the list entry is one row from the list output, which is tab-separated and has the format:
-    // kind \t path/session_name \t display_name
-    Preview {
-        list_entry_string: String,
-    },
-    /// Connect to (or create) a tmux session for a given entry
+    /// Show detailed info about a tmux session or zoxide entry for a given path
     ///
-    /// the list entry is one row from the list output, which is tab-separated and has the format:
-    /// kind \t path/session_name \t display_name
+    /// `path` is a filesystem path (or the path of an active tmux session) to preview.
+    Preview {
+        path: String,
+    },
+    /// Connect to (or create) a tmux session for a given path
+    ///
+    /// `path` is a filesystem path (or the path of an active tmux session) to connect to.
     Connect {
-        list_entry_string: String,
+        path: String,
     },
     /// Manage session config files
     SessionConfig {
@@ -93,13 +89,8 @@ pub fn run() {
                 println!("{}", entry.to_display_string());
             }
         }
-        Some(Commands::Preview { list_entry_string }) => {
-            let entry = ListEntry::from_display_string(&list_entry_string).unwrap_or_else(|| {
-                log::error!("Failed to parse list entry: {}", list_entry_string);
-                std::process::exit(1);
-            });
-
-            let info = crate::app::preview::preview(&entry);
+        Some(Commands::Preview { path }) => {
+            let info = crate::app::preview::preview(&path);
             let kind = match info.kind {
                 crate::domain::PreviewInfoKind::Dir => "dir",
                 crate::domain::PreviewInfoKind::Session => "session",
@@ -114,13 +105,8 @@ pub fn run() {
                 println!("{:<12}{}", "Session config:", cfg);
             }
         }
-        Some(Commands::Connect { list_entry_string }) => {
-            let entry = ListEntry::from_display_string(&list_entry_string).unwrap_or_else(|| {
-                log::error!("Failed to parse list entry: {}", list_entry_string);
-                std::process::exit(1);
-            });
-
-            if let Err(e) = crate::app::connect::connect(&entry) {
+        Some(Commands::Connect { path }) => {
+            if let Err(e) = crate::app::connect::connect(&path) {
                 log::error!("{e}");
                 std::process::exit(1);
             }
