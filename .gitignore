@@ -4,3 +4,14 @@ tarpaulin-report.html
 .local
 build_rs_cov.profraw
 CLAUDE.md
+
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+
+# pre-commit
+.pre-commit-config.yaml
