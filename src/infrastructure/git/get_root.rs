@@ -1,6 +1,23 @@
+
+use std::path::PathBuf;
+
 use crate::infrastructure::git::error::GitRootError;
 
 pub fn get_root(path: &str) -> Result<String, GitRootError> {
+    // Since git's rev-parse only allows directories as input we need to make sure the path points
+    // to one
+ 
+    let path_buf = PathBuf::from(path);
+    let path = match path_buf.is_dir() {
+        false => match path_buf.parent() { 
+            Some(p) => p,
+            None => return Err(GitRootError::CommandFailed("e".to_string())),
+        }.to_str().unwrap(),
+        true => path_buf.to_str().unwrap(),
+    };
+    log::error!("got {path:?}");
+
+
     let output = std::process::Command::new("git")
         .args(["-C", path, "rev-parse", "--show-toplevel"])
         .output()
